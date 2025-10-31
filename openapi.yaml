@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Article Analyzer API
+  description: API for submitting articles for analysis and retrieving results.
+  version: 1.0.0
+
+paths:
+  /articles:
+    post:
+      summary: Submit an article for analysis
+      operationId: submitArticle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleSubmission'
+      responses:
+        '202':
+          description: Accepted for processing. A tracking ID is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionAck'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /articles/{jobId}:
+    get:
+      summary: Get the analysis result for an article
+      operationId: getArticleResult
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingResult'
+        '404':
+          description: Job ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    ArticleSubmission:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          example: "https://en.wikipedia.org/wiki/Microservices"
+      required:
+        - url
+
+    SubmissionAck:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+
+    ProcessingResult:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        url:
+          type: string
+          format: uri
+        analysis:
+          type: object
+          properties:
+            word_count:
+              type: integer
+              example: 523
+            character_count:
+              type: integer
+              example: 3489
+          nullable: true # Analysis is null if status is pending/failed
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
